@@ -10,6 +10,8 @@ LEARNING_RATE = 0.1
 SEED = 42
 TRAIN_RATIO = 0.8
 TEST_RATIO = 1 - TRAIN_RATIO
+HIDDEN_LAYER_SIZE = 32
+OUTPUT_LAYER_SIZE = 10
 
 
 def load_dataset(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -29,9 +31,28 @@ def load_dataset(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 
 # forward propagation
+def sigmoid(z: np.ndarray) -> np.ndarray:
+    return 1 / (1 + np.exp(-z))
+
+
+def softmax(z: np.ndarray) -> np.ndarray:
+    denominator = 0.0
+    for value in z:
+        denominator += np.exp(value)
+
+    probabilities = np.zeros_like(z, dtype=float)
+    for index, value in enumerate(z):
+        probabilities[index] = np.exp(value) / denominator
+
+    return probabilities
 
 
 # loss function
+def cross_entropy_loss(y: np.ndarray, y_hat: np.ndarray) -> float:
+    loss = 0.0
+    for j in range(len(y)):
+        loss -= y[j] * np.log(y_hat[j])
+    return loss
 
 
 def main() -> None:
