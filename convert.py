@@ -3,7 +3,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-DEFAULT_LABELS = ("3", "6", "H", "Q", "S", "M", "B", "5", "0", "E")
+DEFAULT_LABELS = ("3", "6", "H", "Q", "S", "M", "B", "5", "O", "E")
 DEFAULT_LETTER_SIZE = 20
 DEFAULT_WIDTH = 28
 DEFAULT_HEIGHT = 28
