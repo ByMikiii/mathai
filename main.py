@@ -69,6 +69,8 @@ def sigmoid(z: np.ndarray) -> np.ndarray:
 
 
 def softmax(z: np.ndarray) -> np.ndarray:
+    # potential overflow so subtract max val from all other
+    z = z - np.max(z)
     denominator = 0.0
     for value in z:
         denominator += np.exp(value)
@@ -78,6 +80,19 @@ def softmax(z: np.ndarray) -> np.ndarray:
         probabilities[index] = np.exp(value) / denominator
 
     return probabilities
+
+
+def forward(
+    x: np.ndarray,
+    w1: np.ndarray,
+    b1: np.ndarray,
+    w2: np.ndarray,
+    b2: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    # matrix multi
+    h1 = sigmoid(np.dot(x, w1) + b1)
+    y_hat = softmax(np.dot(h1, w2) + b2)
+    return h1, y_hat
 
 
 # loss function
@@ -109,6 +124,11 @@ def main() -> None:
         f"split- for X {len(X_train)} train/{len(X_test)} test, for y {len(y_train)} train/{len(y_test)} test"
     )
     print(f"init w & b:- w1 {w1.shape}, b1 {b1.shape}, w2 {w2.shape}, b2 {b2.shape}")
+    h1, y_hat = forward(X_train[0], w1, b1, w2, b2)
+    assert h1.shape == (HIDDEN_LAYER_SIZE,)
+    assert y_hat.shape == (OUTPUT_LAYER_SIZE,)
+    assert np.isclose(y_hat.sum(), 1.0)
+    print(f"forward pass: h1 {h1.shape}, y_hat {y_hat.shape}, sum {y_hat.sum()}")
 
 
 if __name__ == "__main__":
