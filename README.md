@@ -1,31 +1,66 @@
-# mathai
+# MATHAI assignment
 
 ## Part 1: Backpropagation code
 
-The character labels, in order, are [`3`, `6`, `H`, `Q`, `S`, `M`, `B`, `5`, `O`, `E`]. `convert.py` takes a PNG image containing a grid of handwritten characters and
-splits it into one class directory per row and one image per column. It converts each
-cell to grayscale, crops and centers the character, and saves it on a white 28 × 28
-pixel background. For example, a 10 × 10 grid produces files such as
-`converted/H/1.png` through `converted/H/10.png`.
+### 1. Prepare the input image
 
-Run the converter with:
+`example.png` is a grid of handwritten characters and for input [`3, 6, H, Q, S, M, B, 5, O, E`] it looks like this:
+
+![Example handwritten-character grid](example.png)
+
+### 2. Set up and convert the image
+
+From the project directory, create and activate a virtual environment, install the
+requirements, then run the converter:
 
 ```bash
-python convert.py handwriting.png --output converted \
-  --rows 10 --columns 10 --labels 3 6 H Q S M B 5 O E
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python convert.py example.png
 ```
 
-| Argument | Default | Description |
-| --- | --- | --- |
-| `source` | `---` (required) | Path to the source PNG grid. |
-| `--output` | `converted` | Output directory for the class folders and images. |
-| `--rows` | `10` | Number of character rows/classes in the sheet. |
-| `--columns` | `10` | Number of samples in each row. |
-| `--labels` | `3 6 H Q S M B 5 O E` | One folder label per row, from top to bottom. |
-| `--npz` | `<output>/dataset.npz` | Output path for a compressed NumPy archive. By default it is created in the output directory. The archive contains flattened normalized images `X` (ink 1, background 0), 10-component one-hot targets `y`, the ordered `labels`, and `image_shape`. |
+The converter uses the default 10 rows, 10 columns, and labels above. By default it saves each
+cropped character as a centered, grayscale 28 × 28 PNG in `converted/<letter>/<1-10>.png`.
+It also creates `converted/dataset.npz`, containing the image data and labels for
+training.
 
-Each cell is converted into a 28 × 28 PNG, saved as
-`<output>/<label>/<column>.png`.
+| Argument | Required | Default | Description |
+| --- | --- | --- | --- |
+| `source` | Yes | — | Path to the input PNG grid. |
+| `--output` | No | `converted` | Folder for converted images. |
+| `--rows` | No | `10` | Number of character rows/classes. |
+| `--columns` | No | `10` | Number of samples in each row. |
+| `--labels` | No | `3 6 H Q S M B 5 O E` | Labels for rows, top to bottom. |
+| `--npz` | No | `<output>/dataset.npz` | Path for the dataset archive. |
+
+Example using all converter arguments:
+
+```bash
+python convert.py example.png --output converted --rows 10 --columns 10 \
+  --labels 3 6 H Q S M B 5 O E --npz converted/dataset.npz
+```
+
+### 3. Train and evaluate
+
+`main.py` needs the `.npz` dataset created by the converter to run:
+
+```bash
+python main.py
+```
+
+It trains the model, shows train/test loss and accuracy, and lists incorrect test
+predictions.
+
+| Argument | Required | Default | Description |
+| --- | --- | --- | --- |
+| `--npz` | No | `converted/dataset.npz` | Dataset archive created by the converter. |
+
+Example using the dataset path:
+
+```bash
+python main.py --npz converted/dataset.npz
+```
 
 ## Part 2: Handwritten calculation
 
