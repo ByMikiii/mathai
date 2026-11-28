@@ -99,8 +99,32 @@ def forward(
 def cross_entropy_loss(y: np.ndarray, y_hat: np.ndarray) -> float:
     loss = 0.0
     for j in range(len(y)):
-        loss -= y[j] * np.log(y_hat[j])
+        loss -= y[j] * np.log(max(y_hat[j], 1e-15))
     return loss
+
+
+def sgd(
+    x: np.ndarray,
+    y: np.ndarray,
+    w1: np.ndarray,
+    b1: np.ndarray,
+    w2: np.ndarray,
+    b2: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    h1, y_hat = forward(x, w1, b1, w2, b2)
+
+    dz2 = y_hat - y
+    dw2 = np.outer(h1, dz2)
+    db2 = dz2
+    dz1 = np.dot(w2, dz2) * h1 * (1 - h1)
+    dw1 = np.outer(x, dz1)
+    db1 = dz1
+
+    w1 = w1 - LEARNING_RATE * dw1
+    b1 = b1 - LEARNING_RATE * db1
+    w2 = w2 - LEARNING_RATE * dw2
+    b2 = b2 - LEARNING_RATE * db2
+    return w1, b1, w2, b2
 
 
 def main() -> None:
@@ -129,6 +153,13 @@ def main() -> None:
     assert y_hat.shape == (OUTPUT_LAYER_SIZE,)
     assert np.isclose(y_hat.sum(), 1.0)
     print(f"forward pass: h1 {h1.shape}, y_hat {y_hat.shape}, sum {y_hat.sum()}")
+    sample_loss = cross_entropy_loss(y_train[0], y_hat)
+    w1, b1, w2, b2 = sgd(
+        X_train[0], y_train[0], w1, b1, w2, b2
+    )
+    _, updated_y_hat = forward(X_train[0], w1, b1, w2, b2)
+    updated_loss = cross_entropy_loss(y_train[0], updated_y_hat)
+    print(f"one SGD update- loss {sample_loss} -> {updated_loss}")
 
 
 if __name__ == "__main__":
