@@ -6,7 +6,9 @@
 
 `example.png` is a grid of handwritten characters and for input [`3, 6, H, Q, S, M, B, 5, O, E`] it looks like this:
 
-![Example handwritten-character grid](example.png)
+<p align="center">
+  <img src="example.png" alt="Example handwritten-character grid" width="450">
+</p>
 
 ### 2. Set up and convert the image
 
