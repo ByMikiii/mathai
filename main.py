@@ -127,6 +127,57 @@ def sgd(
     return w1, b1, w2, b2
 
 
+def train(
+    X: np.ndarray,
+    y: np.ndarray,
+    w1: np.ndarray,
+    b1: np.ndarray,
+    w2: np.ndarray,
+    b2: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(SEED)
+
+    for _ in range(EPOCHS):
+        data = np.arange(len(X))
+        rng.shuffle(data)
+        for index in data:
+            w1, b1, w2, b2 = sgd(X[index], y[index], w1, b1, w2, b2)
+
+    return w1, b1, w2, b2
+
+
+def evaluate(
+    X: np.ndarray,
+    y: np.ndarray,
+    labels: np.ndarray,
+    w1: np.ndarray,
+    b1: np.ndarray,
+    w2: np.ndarray,
+    b2: np.ndarray,
+) -> tuple[float, float, list[str], list[str]]:
+    total_loss = 0
+    correct = 0
+    expected_letters = []
+    predicted_letters = []
+
+    for index, x in enumerate(X):
+        _, y_hat = forward(x, w1, b1, w2, b2)
+        total_loss += cross_entropy_loss(y[index], y_hat)
+        predicted_index = int(np.argmax(y_hat))
+        expected_index = int(np.argmax(y[index]))
+        correct += predicted_index == expected_index
+        if predicted_index != expected_index:
+            expected_letters.append(str(labels[expected_index]))
+            predicted_letters.append(str(labels[predicted_index]))
+
+    return (
+        total_loss / len(X),
+        correct / len(X),
+        expected_letters,
+        predicted_letters,
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="backpropagation for handwritten letetrs"
@@ -147,19 +198,22 @@ def main() -> None:
     print(
         f"split- for X {len(X_train)} train/{len(X_test)} test, for y {len(y_train)} train/{len(y_test)} test"
     )
-    print(f"init w & b:- w1 {w1.shape}, b1 {b1.shape}, w2 {w2.shape}, b2 {b2.shape}")
-    h1, y_hat = forward(X_train[0], w1, b1, w2, b2)
-    assert h1.shape == (HIDDEN_LAYER_SIZE,)
-    assert y_hat.shape == (OUTPUT_LAYER_SIZE,)
-    assert np.isclose(y_hat.sum(), 1.0)
-    print(f"forward pass: h1 {h1.shape}, y_hat {y_hat.shape}, sum {y_hat.sum()}")
-    sample_loss = cross_entropy_loss(y_train[0], y_hat)
-    w1, b1, w2, b2 = sgd(
-        X_train[0], y_train[0], w1, b1, w2, b2
+    print(f"init w & b- w1 {w1.shape}, b1 {b1.shape}, w2 {w2.shape}, b2 {b2.shape}")
+
+
+    w1, b1, w2, b2 = train(X_train, y_train, w1, b1, w2, b2)
+    train_loss, train_accuracy, _, _ = evaluate(
+        X_train, y_train, labels, w1, b1, w2, b2
     )
-    _, updated_y_hat = forward(X_train[0], w1, b1, w2, b2)
-    updated_loss = cross_entropy_loss(y_train[0], updated_y_hat)
-    print(f"one SGD update- loss {sample_loss} -> {updated_loss}")
+    test_loss, test_accuracy, expected_letters, predicted_letters = evaluate(
+        X_test, y_test, labels, w1, b1, w2, b2
+    )
+
+
+    print(f"train- loss {train_loss}, accuracy {train_accuracy}")
+    print(f"test- loss {test_loss}, accuracy {test_accuracy}")
+    # for expected_letter, predicted_letter in zip(expected_letters, predicted_letters):
+    #     print(f"expected/predicted- {expected_letter} -> {predicted_letter}")
 
 
 if __name__ == "__main__":
