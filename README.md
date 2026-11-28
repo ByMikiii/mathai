@@ -22,6 +22,7 @@ python convert.py handwriting.png --output converted \
 | `--rows` | `10` | Number of character rows/classes in the sheet. |
 | `--columns` | `10` | Number of samples in each row. |
 | `--labels` | `3 6 H Q S M B 5 O E` | One folder label per row, from top to bottom. |
+| `--npz` | `<output>/dataset.npz` | Output path for a compressed NumPy archive. By default it is created in the output directory. The archive contains flattened normalized images `X` (ink 1, background 0), integer class IDs `y`, the ordered `labels`, and `image_shape`. |
 
 Each cell is converted into a 28 × 28 PNG, saved as
 `<output>/<label>/<column>.png`.

@@ -1,6 +1,6 @@
 import argparse
 from pathlib import Path
-
+import numpy as np
 from PIL import Image, ImageOps
 
 DEFAULT_LABELS = ("3", "6", "H", "Q", "S", "M", "B", "5", "O", "E")
@@ -51,6 +51,7 @@ def convert(
     labels: tuple[str, ...],
     rows: int,
     columns: int,
+    npz_output: Path | None = None,
 ) -> None:
     if rows < 1 or columns < 1:
         raise ValueError("rows and columns must be > 0")
@@ -58,10 +59,14 @@ def convert(
         raise ValueError(
             f"expected {rows} labels, not {len(labels)}."
         )
+    if npz_output is None:
+        npz_output = output / "dataset.npz"
 
     with Image.open(source) as sheet:
         sheet = ImageOps.grayscale(sheet)
         width, height = sheet.size
+        samples = []
+        targets = []
 
         # each row is one class & each is one sample
         for row, label in enumerate(labels):
@@ -76,6 +81,18 @@ def convert(
                 bottom = round((row + 1) * height / rows)
                 converted = convert_cell(sheet.crop((left, top, right, bottom)))
                 converted.save(class_directory / f"{column + 1}.png")
+                pixels = np.asarray(converted, dtype=np.uint8)
+                samples.append((255 - pixels).reshape(-1).astype(np.float32) / 255)
+                targets.append(row)
+
+    npz_output.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        npz_output,
+        X=np.stack(samples),
+        y=np.asarray(targets, dtype=np.int64),
+        labels=np.asarray(labels),
+        image_shape=np.asarray([DEFAULT_HEIGHT, DEFAULT_WIDTH], dtype=np.int64),
+    )
 
 
 def main() -> None:
@@ -108,6 +125,12 @@ def main() -> None:
         metavar="LABEL",
         help="one label per row, from top to bottom (default: $DEFAULT_LABELS)",
     )
+    parser.add_argument(
+        "--npz",
+        type=Path,
+        default=None,
+        help="path to save the compressed NumPy dataset (default: <output>/dataset.npz)",
+    )
     args = parser.parse_args()
 
     # use the original labels if no arg
@@ -122,6 +145,7 @@ def main() -> None:
             tuple(labels),
             rows=args.rows,
             columns=args.columns,
+            npz_output=args.npz,
         )
     except ValueError as error:
         parser.error(str(error))
