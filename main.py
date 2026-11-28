@@ -53,6 +53,16 @@ def split_dataset(
     )
 
 
+def init_parameters(
+    input_size: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    w1 = np.random.randn(input_size, HIDDEN_LAYER_SIZE)
+    w2 = np.random.randn(HIDDEN_LAYER_SIZE, OUTPUT_LAYER_SIZE)
+    b1 = np.zeros(HIDDEN_LAYER_SIZE)
+    b2 = np.zeros(OUTPUT_LAYER_SIZE)
+    return w1, b1, w2, b2
+
+
 # forward propagation
 def sigmoid(z: np.ndarray) -> np.ndarray:
     return 1 / (1 + np.exp(-z))
@@ -93,10 +103,12 @@ def main() -> None:
     np.random.seed(SEED)
     X, y, labels = load_dataset(args.npz)
     X_train, X_test, y_train, y_test = split_dataset(X, y)
+    w1, b1, w2, b2 = init_parameters(X.shape[1])
     print(f"loaded {X.shape[0]} images from {labels.size} letters ('{args.npz}')")
     print(
         f"split- for X {len(X_train)} train/{len(X_test)} test, for y {len(y_train)} train/{len(y_test)} test"
     )
+    print(f"init w & b:- w1 {w1.shape}, b1 {b1.shape}, w2 {w2.shape}, b2 {b2.shape}")
 
 
 if __name__ == "__main__":
