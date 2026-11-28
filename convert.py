@@ -1,5 +1,8 @@
+# standard libs
 import argparse
 from pathlib import Path
+
+# logic
 import numpy as np
 from PIL import Image, ImageOps
 
@@ -37,11 +40,16 @@ def convert_cell(cell: Image.Image) -> Image.Image:
         )
         glyph = grayscale.crop(bbox)
         # fit the letter in 20x20
-        glyph.thumbnail((DEFAULT_LETTER_SIZE, DEFAULT_LETTER_SIZE), Image.Resampling.LANCZOS)
+        glyph.thumbnail(
+            (DEFAULT_LETTER_SIZE, DEFAULT_LETTER_SIZE), Image.Resampling.LANCZOS
+        )
 
     # fit 20x20 letter inside 28x28 image
     result = Image.new("L", (DEFAULT_WIDTH, DEFAULT_HEIGHT), 255)
-    result.paste(glyph, ((DEFAULT_WIDTH - glyph.width) // 2, (DEFAULT_HEIGHT - glyph.height) // 2))
+    result.paste(
+        glyph,
+        ((DEFAULT_WIDTH - glyph.width) // 2, (DEFAULT_HEIGHT - glyph.height) // 2),
+    )
     return result
 
 
@@ -56,9 +64,7 @@ def convert(
     if rows < 1 or columns < 1:
         raise ValueError("rows and columns must be > 0")
     if len(labels) != rows:
-        raise ValueError(
-            f"expected {rows} labels, not {len(labels)}."
-        )
+        raise ValueError(f"expected {rows} labels, not {len(labels)}.")
     if npz_output is None:
         npz_output = output / "dataset.npz"
 
@@ -67,6 +73,7 @@ def convert(
         width, height = sheet.size
         samples = []
         targets = []
+        one_hot_targets = np.eye(rows, dtype=np.float32)
 
         # each row is one class & each is one sample
         for row, label in enumerate(labels):
@@ -83,13 +90,13 @@ def convert(
                 converted.save(class_directory / f"{column + 1}.png")
                 pixels = np.asarray(converted, dtype=np.uint8)
                 samples.append((255 - pixels).reshape(-1).astype(np.float32) / 255)
-                targets.append(row)
+                targets.append(one_hot_targets[row])
 
     npz_output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         npz_output,
         X=np.stack(samples),
-        y=np.asarray(targets, dtype=np.int64),
+        y=np.stack(targets),
         labels=np.asarray(labels),
         image_shape=np.asarray([DEFAULT_HEIGHT, DEFAULT_WIDTH], dtype=np.int64),
     )
