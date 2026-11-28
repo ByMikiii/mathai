@@ -30,6 +30,29 @@ def load_dataset(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return X, y, labels
 
 
+def split_dataset(
+    X: np.ndarray, y: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(SEED)
+    class_ids = np.argmax(y, axis=1)
+    train_data = []
+    test_data = []
+
+    for class_id in range(y.shape[1]):
+        data = np.flatnonzero(class_ids == class_id)
+        rng.shuffle(data)
+        split = int(len(data) * TRAIN_RATIO)
+        train_data.extend(data[:split])
+        test_data.extend(data[split:])
+
+    return (
+        X[train_data],
+        X[test_data],
+        y[train_data],
+        y[test_data],
+    )
+
+
 # forward propagation
 def sigmoid(z: np.ndarray) -> np.ndarray:
     return 1 / (1 + np.exp(-z))
@@ -69,7 +92,11 @@ def main() -> None:
 
     np.random.seed(SEED)
     X, y, labels = load_dataset(args.npz)
+    X_train, X_test, y_train, y_test = split_dataset(X, y)
     print(f"loaded {X.shape[0]} images from {labels.size} letters ('{args.npz}')")
+    print(
+        f"split- for X {len(X_train)} train/{len(X_test)} test, for y {len(y_train)} train/{len(y_test)} test"
+    )
 
 
 if __name__ == "__main__":
