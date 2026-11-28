@@ -7,6 +7,9 @@ import numpy as np
 
 EPOCHS = 300
 LEARNING_RATE = 0.1
+SEED = 42
+TRAIN_RATIO = 0.8
+TEST_RATIO = 1 - TRAIN_RATIO
 
 
 def load_dataset(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -43,6 +46,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    np.random.seed(SEED)
     X, y, labels = load_dataset(args.npz)
     print(f"loaded {X.shape[0]} images from {labels.size} letters ('{args.npz}')")
 
