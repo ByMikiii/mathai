@@ -23,7 +23,7 @@ python convert.py example.png
 ```
 
 The converter uses the default 10 rows, 10 columns, and labels above. By default it saves each
-cropped character as a centered, grayscale 28 × 28 PNG in `converted/<letter>/<1-10>.png`.
+cropped character as a centered, grayscale 28 × 28 PNG in `converted/<char>/<1-10>.png`.
 It also creates `converted/dataset.npz`, containing the image data and labels for
 training.
 
@@ -65,6 +65,8 @@ python main.py --npz converted/dataset.npz
 ```
 
 ## Part 2: Handwritten calculation
+
+The handwritten solution is provided in [handwritten.pdf](handwritten.pdf).
 
 The handwritten calculation uses the 4–2–1 network from the assignment: four inputs,
 two sigmoid hidden neurons, and one linear output. The loss is mean squared error.
