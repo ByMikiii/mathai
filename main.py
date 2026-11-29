@@ -14,6 +14,7 @@ HIDDEN_LAYER_SIZE = 32
 OUTPUT_LAYER_SIZE = 10
 
 
+# keeping types wanst very smart idea :^) spent too much time and in the end its less readable :(((
 def load_dataset(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     if not path.is_file():
         raise FileNotFoundError(f"dataset '{path}' wasnt found")
@@ -71,7 +72,7 @@ def sigmoid(z: np.ndarray) -> np.ndarray:
 def softmax(z: np.ndarray) -> np.ndarray:
     # potential overflow so subtract max val from all other
     z = z - np.max(z)
-    denominator = 0.0
+    denominator = 0
     for value in z:
         denominator += np.exp(value)
 
@@ -97,7 +98,7 @@ def forward(
 
 # loss function
 def cross_entropy_loss(y: np.ndarray, y_hat: np.ndarray) -> float:
-    loss = 0.0
+    loss = 0
     for j in range(len(y)):
         loss -= y[j] * np.log(max(y_hat[j], 1e-15))
     return loss
@@ -137,11 +138,18 @@ def train(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     rng = np.random.default_rng(SEED)
 
-    for _ in range(EPOCHS):
+    for epoch in range(EPOCHS):
         data = np.arange(len(X))
         rng.shuffle(data)
         for index in data:
             w1, b1, w2, b2 = sgd(X[index], y[index], w1, b1, w2, b2)
+
+        total_loss = 0.0
+        for index, x in enumerate(X):
+            _, y_hat = forward(x, w1, b1, w2, b2)
+            total_loss += cross_entropy_loss(y[index], y_hat)
+        if (epoch + 1) % 25 == 0:
+            print(f"epoch {epoch + 1}/{EPOCHS}- train loss {total_loss / len(X)}")
 
     return w1, b1, w2, b2
 
@@ -154,7 +162,7 @@ def evaluate(
     b1: np.ndarray,
     w2: np.ndarray,
     b2: np.ndarray,
-) -> tuple[float, float, list[str], list[str]]:
+) -> tuple[float, float, int, list[str], list[str]]:
     total_loss = 0
     correct = 0
     expected_letters = []
@@ -173,6 +181,7 @@ def evaluate(
     return (
         total_loss / len(X),
         correct / len(X),
+        correct,
         expected_letters,
         predicted_letters,
     )
@@ -200,20 +209,24 @@ def main() -> None:
     )
     print(f"init w & b- w1 {w1.shape}, b1 {b1.shape}, w2 {w2.shape}, b2 {b2.shape}")
 
-
     w1, b1, w2, b2 = train(X_train, y_train, w1, b1, w2, b2)
-    train_loss, train_accuracy, _, _ = evaluate(
+    train_loss, train_accuracy, train_correct, _, _ = evaluate(
         X_train, y_train, labels, w1, b1, w2, b2
     )
-    test_loss, test_accuracy, expected_letters, predicted_letters = evaluate(
-        X_test, y_test, labels, w1, b1, w2, b2
+    test_loss, test_accuracy, test_correct, expected_letters, predicted_letters = (
+        evaluate(X_test, y_test, labels, w1, b1, w2, b2)
     )
 
-
-    print(f"train- loss {train_loss}, accuracy {train_accuracy}")
-    print(f"test- loss {test_loss}, accuracy {test_accuracy}")
-    # for expected_letter, predicted_letter in zip(expected_letters, predicted_letters):
-    #     print(f"expected/predicted- {expected_letter} -> {predicted_letter}")
+    print(
+        f"train- loss {train_loss}, accuracy {train_accuracy:.2%} "
+        f"({train_correct}/{len(X_train)})"
+    )
+    print(
+        f"test- loss {test_loss}, accuracy {test_accuracy:.2%} "
+        f"({test_correct}/{len(X_test)})"
+    )
+    for expected_letter, predicted_letter in zip(expected_letters, predicted_letters):
+        print(f"expected/predicted- {expected_letter} -> {predicted_letter}")
 
 
 if __name__ == "__main__":
